@@ -17,7 +17,7 @@ import { ROI_ASSUMPTIONS } from "@/lib/marketplace/roi";
 import { money, num, plural } from "@/lib/marketplace/format";
 
 type Report = Omit<CampaignLike, "cafes"> & {
-  id: string; name: string; sleeves_per_cafe: number; branded_drink: boolean; paid_at: string | null; design_url: string | null;
+  id: string; name: string; sleeves_per_cafe: number; goal?: string | null; paid_at: string | null; design_url: string | null;
   startup: { name: string; logo_url: string | null; website: string | null };
   cafes: { cafe_name: string; neighborhood: string | null; city: string; is_demo: boolean; status: string; sleeves: number }[];
   daily: { day: string; scans: number; scanners: number }[];
@@ -152,7 +152,7 @@ export function CampaignReport({ id }: { id: string }) {
         )}
 
         <section className="rep-card">
-          <div className="rc-head"><h2>Cafés</h2><small>{plural(r.sleeves_per_cafe, "sleeve")} each{r.branded_drink ? " · with a branded drink" : ""}</small></div>
+          <div className="rc-head"><h2>Cafés</h2><small>{num(r.cafes.reduce((n, x) => n + x.sleeves, 0))} sleeves in all</small></div>
           <div className="mp-lines">
             {r.cafes.map((x) => (
               <div key={x.cafe_name + x.city}>

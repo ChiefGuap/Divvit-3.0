@@ -49,7 +49,7 @@ export default function Page() {
       <h2>For cafés</h2>
       <ul>
         <li><b>Your listing.</b> Keep it accurate, including how many cups you serve. We verify that you run the café before startups can see it.</li>
-        <li><b>Offers.</b> You approve every campaign. Passing costs nothing. Once you accept, use the sleeves on your cups for the campaign&apos;s dates and, if you agreed to a branded drink, offer it.</li>
+        <li><b>Offers.</b> You approve every campaign. Passing costs nothing. Once you accept, use the sleeves on your cups for the campaign&apos;s dates.</li>
         <li><b>Payouts.</b> You&apos;re paid the amount shown in the offer after the campaign ends. We may hold back a payout if a campaign wasn&apos;t run as agreed.</li>
       </ul>
 

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import React from "react";
 import { useMp } from "./session";
 import { FlowBar, Question } from "./flow";
+import { VerifyEmailToast } from "./VerifyEmailToast";
 
 export function SignIn() {
   const { supabase, user, profile, loading, refresh } = useMp();
@@ -13,6 +14,8 @@ export function SignIn() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [busy, setBusy] = React.useState(false);
+  // signed up but hasn't confirmed yet: the pop-up at the bottom offers to resend the link
+  const [unconfirmed, setUnconfirmed] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(params.get("error") === "confirm" ? "That link expired — sign in instead." : null);
 
   // go to the right home exactly once, as soon as we know who's signed in
@@ -26,11 +29,13 @@ export function SignIn() {
   React.useEffect(() => { if (!loading && user && !busy) go(profile?.role); }, [loading, user, profile, busy, go]);
 
   async function submit() {
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setUnconfirmed(null);
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
+      const notYet = /not confirmed/i.test(error.message);
+      if (notYet) setUnconfirmed(email.trim());
       setError(/invalid login/i.test(error.message) ? "That email and password don't match." :
-        /not confirmed/i.test(error.message) ? "Confirm your email first — the link is in your inbox." : error.message);
+        notYet ? "Confirm your email first. The link is in your inbox." : error.message);
       setBusy(false);
       return;
     }
@@ -49,6 +54,7 @@ export function SignIn() {
         <p className="mp-note"><Link href="/reset" className="mp-link accent">Forgot your password?</Link></p>
         <p className="mp-note">New to Divvit? <Link href="/" className="mp-link accent">Get started</Link></p>
       </Question>
+      {unconfirmed && <VerifyEmailToast key={unconfirmed} email={unconfirmed} next={params.get("next") || "/"} />}
     </>
   );
 }

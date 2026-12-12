@@ -1,13 +1,14 @@
 "use client";
 
 /* The café marketplace grid: filters on the left, café cards on the right. Each
-   card shows the café's photo, how busy it is, how many sleeves it can take for a
-   campaign and the real places around it; cards are selected for a campaign. */
+   card shows the café's photo, how busy it is, how many sleeves it can still take
+   this month (after other campaigns) and the real places around it; cards are
+   selected for a campaign. */
 
 import React from "react";
 import { Icon } from "./icons";
 import { audienceLabel, profileOf } from "@/lib/marketplace/audiences";
-import { CARD_WEEKS, dailyCustomers, NEARBY_LABEL, sleevesPerCampaign } from "@/lib/marketplace/cafe-facts";
+import { availableSleeves, dailyCustomers, NEARBY_LABEL } from "@/lib/marketplace/cafe-facts";
 import { num } from "@/lib/marketplace/format";
 import { cafePhotoUrl } from "@/lib/marketplace/images";
 import type { Cafe, NearbyKind, NearbyPlace } from "@/lib/marketplace/types";
@@ -42,7 +43,7 @@ export function CafeCard({ cafe, selected, onSelect, match = "", kinds = [] }: {
         <small className="loc">{[cafe.neighborhood, cafe.city].filter(Boolean).join(", ")}</small>
         <div className="nums">
           <div><b>{num(dailyCustomers(cafe))}</b><span>est. daily customers</span></div>
-          <div title={`Over a ${CARD_WEEKS}-week campaign`}><b>{num(sleevesPerCampaign(cafe))}</b><span>sleeves per campaign</span></div>
+          <div title="What it can still take this month, after other campaigns"><b>{num(availableSleeves(cafe))}</b><span>available sleeves</span></div>
         </div>
         {near.length > 0 ? (
           <span className="aud" title={near.map((x) => `${x.name} — ${NEARBY_LABEL[x.kind]}, ${num(x.m)} m away`).join("\n")}>
@@ -50,7 +51,6 @@ export function CafeCard({ cafe, selected, onSelect, match = "", kinds = [] }: {
           </span>
         ) : profile && <span className="aud">{audienceLabel(profile.tags)}</span>}
         <div className="tags">
-          {cafe.branded_drinks && <span>Branded drink</span>}
           {!cafe.is_demo && <span>Verified</span>}
         </div>
         <button type="button" className={`pick${selected ? " on" : ""}`} onClick={onSelect} aria-pressed={selected}>
@@ -66,7 +66,6 @@ export function CafeMarket({ title, cafes, selected, onSelect, empty }: {
 }) {
   const [busy, setBusy] = React.useState(0);
   const [sleeves, setSleeves] = React.useState(0);
-  const [drink, setDrink] = React.useState(false);
   const [hoods, setHoods] = React.useState<string[]>([]);
   const [kinds, setKinds] = React.useState<NearbyKind[]>([]);
   const [place, setPlace] = React.useState("");
@@ -82,14 +81,14 @@ export function CafeMarket({ title, cafes, selected, onSelect, empty }: {
   const nearCount = (k: NearbyKind) => cafes.filter((c) => c.nearby?.some((x) => x.kind === k)).length;
 
   const list = React.useMemo(() => cafes
-    .filter((c) => dailyCustomers(c) >= busy && sleevesPerCampaign(c) >= sleeves && (!drink || c.branded_drinks)
+    .filter((c) => dailyCustomers(c) >= busy && availableSleeves(c) >= sleeves
       && (!hoods.length || (c.neighborhood && hoods.includes(c.neighborhood)))
       && (!kinds.length || Boolean(c.nearby?.some((x) => kinds.includes(x.kind))))
       && (!q || Boolean(c.nearby?.some((x) => x.name.toLowerCase().includes(q)))))
-    .sort((x, y) => (sort === "name" ? x.name.localeCompare(y.name) : sort === "sleeves" ? y.sleeves_per_month - x.sleeves_per_month : y.weekly_cups - x.weekly_cups)),
-  [cafes, busy, sleeves, drink, hoods, kinds, q, sort]);
+    .sort((x, y) => (sort === "name" ? x.name.localeCompare(y.name) : sort === "sleeves" ? availableSleeves(y) - availableSleeves(x) : y.weekly_cups - x.weekly_cups)),
+  [cafes, busy, sleeves, hoods, kinds, q, sort]);
 
-  React.useEffect(() => setShown(12), [cafes, busy, sleeves, drink, hoods, kinds, q, sort]);
+  React.useEffect(() => setShown(12), [cafes, busy, sleeves, hoods, kinds, q, sort]);
   const opt = (v: number, cur: number, set: (n: number) => void, label: string) => (
     <button type="button" className={`f-chip${cur === v ? " on" : ""}`} onClick={() => set(v)}>{label}</button>
   );
@@ -111,10 +110,9 @@ export function CafeMarket({ title, cafes, selected, onSelect, empty }: {
         <div className="f-group"><span>Daily customers</span>
           <div className="f-chips">{opt(0, busy, setBusy, "Any")}{opt(200, busy, setBusy, "200+")}{opt(350, busy, setBusy, "350+")}</div>
         </div>
-        <div className="f-group"><span>Sleeves per campaign</span>
-          <div className="f-chips">{opt(0, sleeves, setSleeves, "Any")}{opt(1500, sleeves, setSleeves, "1,500+")}{opt(3000, sleeves, setSleeves, "3,000+")}</div>
+        <div className="f-group"><span>Available sleeves</span>
+          <div className="f-chips">{opt(0, sleeves, setSleeves, "Any")}{opt(1000, sleeves, setSleeves, "1,000+")}{opt(3000, sleeves, setSleeves, "3,000+")}</div>
         </div>
-        <label className="f-check"><input type="checkbox" checked={drink} onChange={(e) => setDrink(e.target.checked)} /> Offers branded drinks</label>
         {allHoods.length > 1 && (
           <div className="f-group"><span>Neighborhood</span>
             {allHoods.map(([h, n]) => (
@@ -133,7 +131,7 @@ export function CafeMarket({ title, cafes, selected, onSelect, empty }: {
           <label className="sort">Sort
             <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
               <option value="busiest">Busiest first</option>
-              <option value="sleeves">Most sleeves</option>
+              <option value="sleeves">Most sleeves available</option>
               <option value="name">A–Z</option>
             </select>
           </label>

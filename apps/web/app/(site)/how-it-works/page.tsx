@@ -12,15 +12,23 @@ export const metadata: Metadata = {
 };
 export const revalidate = 3600;
 
-/* A real quote from the live pricing engine (mp_quote), so the example on
+/* A real quote from the live pricing engine (mp_quote_split), so the example on
    this page is exactly what the checkout would show. */
 async function exampleQuote(): Promise<Quote | null> {
   try {
     const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-    const { data: cafes } = await sb.from("mp_cafes").select("id").eq("city", "Austin").order("weekly_cups", { ascending: false }).limit(3);
+    const [{ data: cafes }, { data: free }] = await Promise.all([
+      sb.from("mp_cafes").select("id").eq("city", "Austin").order("weekly_cups", { ascending: false }).limit(3),
+      sb.rpc("mp_available_sleeves"),
+    ]);
     if (!cafes?.length) return null;
-    const { data } = await sb.rpc("mp_quote", { p_cafe_ids: cafes.map((c) => c.id), p_sleeves: 1000, p_weeks: 6, p_branded: true });
-    return data as Quote;
+    const room = new Map(((free as { id: string; available: number }[] | null) ?? []).map((r) => [r.id, r.available]));
+    // 1,000 sleeves at each, or what a café still has free if that's less
+    const lines = cafes.map((c) => ({ cafe_id: c.id, sleeves: Math.min(1000, Math.floor((room.get(c.id) ?? 1000) / 50) * 50) }))
+      .filter((l) => l.sleeves >= 100);
+    if (lines.reduce((n, l) => n + l.sleeves, 0) < 500) return null;
+    const { data, error } = await sb.rpc("mp_quote_split", { p_lines: lines });
+    return error ? null : (data as Quote);
   } catch {
     return null;
   }
@@ -36,11 +44,11 @@ const STARTUP_STEPS = [
 const CAFE_STEPS = [
   { n: "01", t: "Set what you'll carry", d: "Choose the kinds of brands you're happy to hand to your regulars, and how many sleeves a month you'll put toward campaigns." },
   { n: "02", t: "Accept what fits", d: "Campaigns land in your inbox with the brand, the artwork and the payout. Accept the ones you like; pass on the rest." },
-  { n: "03", t: "Serve, and get paid", d: "We ship printed sleeves; you use them on the cups you already serve. Optional branded drinks pay extra." },
+  { n: "03", t: "Serve, and get paid", d: "We ship printed sleeves; you use them on the cups you already serve." },
 ] as const;
 
 const FAQ = [
-  { q: "What does a campaign cost?", a: "It depends on the cafés you pick — their neighborhood, how busy they are and how many sleeves you want — plus how long it runs and whether you add a branded drink. The marketplace prices every café live as you build your campaign, so you see the total before you commit." },
+  { q: "What does a campaign cost?", a: "It depends on the cafés you pick — their neighborhood, how busy they are and how many sleeves you want. The marketplace prices every café live as you build your campaign, so you see the total before you commit." },
   { q: "Can I use my own design?", a: "Yes. Upload a finished sleeve design, or use the in-house generator to build one from your logo, colours and tagline. Either way you'll see it on a 3D cup first." },
   { q: "How do I know it worked?", a: "Add a QR code or promo code to the sleeve and every scan or redemption is traceable to the campaign. The checkout shows estimated reach and engagement up front, with the assumptions behind them." },
   { q: "Which cafés can I advertise in?", a: "Any café in the network that's open to your category. Cafés choose the kinds of brands they carry, and the map shows which ones are a match for you." },
@@ -145,8 +153,7 @@ export default async function HowItWorks() {
               <ul className="hiw-factors">
                 <li><b>Neighborhood</b> — busier, pricier metros cost more to reach.</li>
                 <li><b>Foot traffic</b> — how many cups the café serves a week.</li>
-                <li><b>Sleeves &amp; length</b> — how many sleeves, over how many weeks.</li>
-                <li><b>Branded drink</b> — optional: a drink named for you on the menu.</li>
+                <li><b>Sleeves</b> — how many go to each café.</li>
                 <li><b>Volume</b> — campaigns across 10+ cafés get a discount automatically.</li>
               </ul>
             </Reveal>
@@ -154,13 +161,13 @@ export default async function HowItWorks() {
           <Reveal delay={0.1} className="hiw-receipt">
             <div className="hiw-receipt-head">
               <span>Example quote</span>
-              <small>3 Austin cafés · 1,000 sleeves each · 6 weeks · branded drink</small>
+              <small>{quote ? `${quote.lines.length} Austin cafés · ${num(quote.lines.reduce((n, l) => n + l.sleeves, 0))} sleeves` : "3 Austin cafés · 3,000 sleeves"}</small>
             </div>
             {quote ? (
               <>
                 {quote.lines.map((l) => (
                   <div className="hiw-line" key={l.cafe_id}>
-                    <div><b>{l.name}</b><small>{l.neighborhood} · {num(l.sleeves)} sleeves{l.branded_drink ? " · branded drink" : ""}</small></div>
+                    <div><b>{l.name}</b><small>{l.neighborhood} · {num(l.sleeves)} sleeves</small></div>
                     <span>{money(l.price_cents)}</span>
                   </div>
                 ))}

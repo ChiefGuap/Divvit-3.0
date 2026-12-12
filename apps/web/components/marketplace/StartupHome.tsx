@@ -1,9 +1,9 @@
 "use client";
 
-/* Startup home — two tabs. Find cafés: a setup guide for first-timers, how
-   campaigns are doing (once there are any), suggested neighborhoods beside the
-   map, and a café marketplace to browse and select from, then start a campaign
-   with exactly those. Your campaigns: each campaign with a timeline bar, its numbers
+/* Startup home — two tabs. Find cafés: "How it works" (a pop-up that opens by itself
+   on the first visit), a banner until the company is confirmed, how campaigns are
+   doing (once there are any), the map with a "Suggest neighborhoods" button, and a
+   café marketplace to browse and select from, then start a campaign with exactly those. Your campaigns: each campaign with a timeline bar, its numbers
    (projected, then measured), where its cafés stand and a link to its report. */
 
 import Link from "next/link";
@@ -15,7 +15,7 @@ import { AppBar, AreaPicker } from "./flow";
 import { Icon, type IconName } from "./dashboard/icons";
 import { AreaSuggestions } from "./dashboard/AreaSuggestions";
 import { CafeMarket } from "./dashboard/CafeMarket";
-import { SetupGuide, type GuideStep } from "./SetupGuide";
+import { HowItWorks } from "./HowItWorks";
 import { Notices } from "./Notices";
 import { CampaignMetrics, CampaignTimeline } from "./CampaignProgress";
 import { CompanyConfirm, type CompanyStatus } from "./CompanyConfirm";
@@ -26,11 +26,12 @@ import { money, num, plural } from "@/lib/marketplace/format";
 import { ROI_ASSUMPTIONS } from "@/lib/marketplace/roi";
 import { campaignDraftKey } from "@/lib/marketplace/drafts";
 import { campaignPill, timeline } from "@/lib/marketplace/campaign-stats";
+import { areasOf, goalLabel } from "@/lib/marketplace/campaign-plan";
 import { site } from "@/lib/urls";
 
 type Startup = { id: string; name: string; category: string; hq: string | null; logo_url: string | null; description: string | null; areas: Area[] | null };
 type Campaign = {
-  id: string; name: string; status: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; branded_drink: boolean;
+  id: string; name: string; status: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; goal: string | null;
   total_cents: number; final_cents: number | null; review_note: string | null; paid_at: string | null; design_url: string | null; created_at: string;
   has_qr: boolean; scans: number; scanners: number; roi: { impressions?: number } | null;
   cafes: { cafe_name: string; neighborhood: string | null; city: string; status: string; sleeves: number }[];
@@ -44,7 +45,6 @@ const NAV: { view: View; icon: IconName; label: string }[] = [
 const date = (d: string) => new Date(`${d.slice(0, 10)}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 const PAID = ["paid", "active", "completed"];
 const greeting = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening"; };
-const jump = (el: HTMLElement | null) => el?.scrollIntoView({ behavior: "smooth", block: "start" });
 
 export function StartupHome() {
   const { supabase, user, profile, loading, signOut } = useMp();
@@ -61,6 +61,8 @@ export function StartupHome() {
   const [open, setOpen] = React.useState<string | null>(null);
   const [admin, setAdmin] = React.useState(false);
   const [acct, setAcct] = React.useState(false);
+  const [how, setHow] = React.useState(false);
+  const [confirming, setConfirming] = React.useState(false);
   const market = React.useRef<HTMLDivElement>(null);
   const finder = React.useRef<HTMLElement>(null);
 
@@ -94,6 +96,12 @@ export function StartupHome() {
     window.addEventListener("hashchange", fromHash);
     return () => window.removeEventListener("hashchange", fromHash);
   }, []);
+  // "How it works" opens by itself the first time a startup lands here
+  React.useEffect(() => {
+    if (!user) return;
+    const k = `divvit.mp.how.startup.${user.id}`;
+    try { if (!localStorage.getItem(k)) { localStorage.setItem(k, "1"); setHow(true); } } catch { /* stays closed */ }
+  }, [user]);
   const go = (v: View) => { setView(v); history.replaceState(null, "", `#${v}`); window.scrollTo({ top: 0 }); };
 
   const category = startup?.category ?? "tech";
@@ -105,21 +113,14 @@ export function StartupHome() {
   }, [cafes]);
   const toggleSelect = (id: string) => setSelected((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
-  // a campaign with exactly the selected cafés: pre-fill the campaign draft and skip to sleeves
+  // a campaign with exactly the selected cafés: they come along into the new-campaign flow
   function startWithSelected() {
     if (!user) return;
     const picked = cafes.filter((c) => selected.has(c.id));
     if (!picked.length) return;
-    // one tight area per neighborhood, so picks in two cities don't become one box across the country
-    const pad = 0.004, groups = new Map<string, typeof picked>();
-    picked.forEach((c) => { const k = `${c.neighborhood || c.city}, ${c.city}`; groups.set(k, [...(groups.get(k) ?? []), c]); });
-    const picks: Area[] = [...groups].map(([label, cs]) => {
-      const lng = cs.map((c) => c.lng), lat = cs.map((c) => c.lat);
-      return { id: `picked:${label}`, label, bbox: [Math.min(...lng) - pad, Math.min(...lat) - pad, Math.max(...lng) + pad, Math.max(...lat) + pad] };
-    });
     try {
-      localStorage.setItem(campaignDraftKey(user.id), JSON.stringify({ i: 2, areas: picks, cafeIds: picked.map((c) => c.id),
-        count: null, sleeves: null, weeks: null, start: "", branded: null, stock: "kraft" }));
+      localStorage.setItem(campaignDraftKey(user.id), JSON.stringify({ v: 2, i: 0, goal: null, total: 3000, cafeIds: picked.map((c) => c.id),
+        handPicked: true, fromHome: true, areas: areasOf(picked) }));
     } catch { /* the flow still starts, just without the picks */ }
     router.push("/campaigns/new");
   }
@@ -134,31 +135,6 @@ export function StartupHome() {
   const committed = campaigns.filter((c) => PAID.includes(c.status)).reduce((s, c) => s + price(c), 0);
   const names = onboard.map((x) => x.cafe_name);
   const accepted = (c: Campaign) => c.cafes.filter((x) => x.status === "accepted").length;
-  // first-timer checklist; each step ticks itself off from the startup's own data
-  const steps: GuideStep[] = [
-    { id: "profile", title: "Tell cafés who you are", art: "rocket", done: Boolean(startup.description && startup.logo_url),
-      body: "Cafés see your logo and one-liner before they say yes. Add both so they know whose brand goes on their cups.",
-      actions: <Link href="/start/startup?edit=1" className="mp-btn primary">Edit profile</Link> },
-    { id: "company", title: "Confirm it's your company", art: "building", done: Boolean(company?.confirmed),
-      body: `So nobody else can advertise as ${startup.name}. An email at your company's domain confirms it on its own; otherwise send a link to your work email, or we'll confirm it on our call before your first campaign is approved.`,
-      extra: company && !company.confirmed ? <CompanyConfirm name={startup.name} status={company} /> : undefined },
-    { id: "areas", title: "Pick where to be seen", art: "pin", done: areas.length > 0,
-      body: "Choose the neighborhoods where your customers buy coffee. Start from the suggestions, or search any city.",
-      actions: <button type="button" className="mp-btn primary" onClick={() => jump(finder.current)}>Pick areas</button> },
-    { id: "cafes", title: "Choose your cafés", art: "coffee", done: selected.size > 0 || campaigns.length > 0,
-      body: "Browse the cafés in your areas — how busy each one is, how many sleeves it can take and what's around it — and select the ones you want.",
-      actions: <button type="button" className="mp-btn primary" onClick={() => jump(market.current)}>Browse cafés</button> },
-    { id: "launch", title: "Send your first campaign", art: "calendar", done: campaigns.length > 0,
-      body: "Pick how many sleeves and for how long, then send it to us with its projected price. Someone from the Divvit team reaches out within 24 hours.",
-      actions: <Link href="/campaigns/new" className="mp-btn primary">New campaign</Link> },
-    { id: "pay", title: "Pay once it's approved", art: "card", done: campaigns.some((c) => PAID.includes(c.status)),
-      body: "When the Divvit team approves your campaign, you'll get an email and a notice here. Pay the final price and we send it to your cafés.",
-      actions: campaigns.find((c) => c.status === "approved")
-        ? <Link href={`/campaigns/${campaigns.find((c) => c.status === "approved")!.id}/pay`} className="mp-btn primary">Pay now</Link> : undefined },
-    { id: "live", title: "Watch it go live", art: "gauge", done: campaigns.some((c) => c.status === "active"),
-      body: "Cafés accept, we print and pack your sleeves, and they go out on cups. You get a metrics report when the campaign ends.",
-      actions: campaigns.length ? <button type="button" className="mp-btn primary" onClick={() => go("campaigns")}>Your campaigns</button> : undefined },
-  ];
   const stats = [
     { k: "Live campaigns", v: num(campaigns.filter((c) => c.status === "active").length), sub: waiting ? `${num(waiting)} waiting on cafés` : "None waiting on cafés" },
     { k: "Cafés on board", v: num(onboard.length), sub: names.length ? names.slice(0, 2).join(", ") + (names.length > 2 ? ` +${names.length - 2}` : "") : "None yet" },
@@ -216,11 +192,23 @@ export function StartupHome() {
               <span className="eyebrow">{startup.name}</span>
               <h1>{first ? `${greeting()}, ${first}` : greeting()}</h1>
             </div>
-            <Link href="/campaigns/new" className="mp-btn primary big"><Icon name="plus" size={16} /> New campaign</Link>
+            <div className="dash-head-acts">
+              <button type="button" className="mp-btn big" onClick={() => setHow(true)}>How it works</button>
+              <Link href="/campaigns/new" className="mp-btn primary big"><Icon name="plus" size={16} /> New campaign</Link>
+            </div>
           </header>
 
-          <SetupGuide storageKey={`divvit.mp.guide.startup.${user!.id}`} title="Get ready to launch" steps={steps}
-            sub="New here? A few steps from sign-up to your brand on coffee cups. Each one takes you to the right place." />
+          {company && !company.confirmed && (
+            <section className="dash-banner" aria-label="Confirm your company">
+              <div className="t">
+                <b>Confirm {startup.name} is your company</b>
+                <small>We need this before your first campaign is approved, so nobody else can advertise as {startup.name}. An email at your company&apos;s domain confirms it on its own.</small>
+              </div>
+              {confirming
+                ? <div className="x"><CompanyConfirm name={startup.name} status={company} /></div>
+                : <button type="button" className="mp-btn" onClick={() => setConfirming(true)}>Confirm now</button>}
+            </section>
+          )}
 
           {campaigns.length > 0 && (
             <section className="dash-tiles" aria-label="Overview">
@@ -234,15 +222,15 @@ export function StartupHome() {
           )}
 
           <section ref={finder} className="dash-block">
-            <div className="col-head">
-              <h2>Find cafés to partner with</h2>
-              <small>Put {startup.name} on coffee cups where your customers already are. Search any city or neighborhood.</small>
-            </div>
-            <div className="dash-find">
+            <div className="col-head row">
+              <div>
+                <h2>Find cafés to partner with</h2>
+                <small>Put {startup.name} on coffee cups where your customers already are. Search any city or neighborhood.</small>
+              </div>
               <AreaSuggestions name={startup.name} description={startup.description ?? ""} cafes={cafes} areas={areas}
                 onAdd={(a) => setAreas((x) => (x.some((y) => y.id === a.id) ? x : [...x, a]))} />
-              <div className="dash-map"><AreaPicker areas={areas} onChange={setAreas} cafes={cafes} category={category} /></div>
             </div>
+            <div className="dash-map"><AreaPicker areas={areas} onChange={setAreas} cafes={cafes} category={category} /></div>
           </section>
           <div ref={market} className="dash-anchor" />
           <CafeMarket title={areas.length ? "Cafés in your areas" : "All cafés"} cafes={inAreas} selected={selected} onSelect={toggleSelect}
@@ -287,7 +275,7 @@ export function StartupHome() {
                       <div className="mp-item-body">
                         {c.status === "submitted" && <p className="mp-note">Someone from the Divvit team will reach out to you within 24 hours. You haven&apos;t been charged; you&apos;ll pay once it&apos;s approved.</p>}
                         {c.status === "submitted" && company && !company.confirmed && (
-                          <p className="mp-note">We&apos;ll confirm {startup.name} is your company before approving it, on our call or now with a work email (see &ldquo;Confirm it&apos;s your company&rdquo; under Find cafés).</p>
+                          <p className="mp-note">We&apos;ll confirm {startup.name} is your company before approving it, on our call or now with a work email (&ldquo;Confirm now&rdquo; at the top of Find cafés).</p>
                         )}
                         {c.review_note && c.status !== "submitted" && <div className="mp-found"><span>A note from the Divvit team: {c.review_note}</span></div>}
                         {c.status === "approved" && (
@@ -298,13 +286,14 @@ export function StartupHome() {
                         )}
                         {c.design_url && <img className="art" src={c.design_url} alt="Sleeve design" />}
                         <div className="mp-facts">
-                          {c.start_date && <span className="mp-fact">Starts {date(c.start_date)}</span>}
-                          <span className="mp-fact">{num(c.sleeves_per_cafe)} sleeves per café</span>
-                          {c.branded_drink && <span className="mp-fact">Branded drink</span>}
+                          {goalLabel(c.goal) && <span className="mp-fact">{goalLabel(c.goal)}</span>}
+                          <span className="mp-fact">{num(c.cafes.reduce((n, x) => n + x.sleeves, 0))} sleeves</span>
+                          {c.start_date ? <span className="mp-fact">Starts {date(c.start_date)}</span>
+                            : <span className="mp-fact">Start date set with the Divvit team</span>}
                         </div>
                         <div className="mp-lines">
                           {c.cafes.map((x, k) => (
-                            <div key={k}><span>{x.cafe_name}<small>{[x.neighborhood, x.city].filter(Boolean).join(", ")}</small></span>
+                            <div key={k}><span>{x.cafe_name}<small>{[x.neighborhood, x.city].filter(Boolean).join(", ")} · {num(x.sleeves)} sleeves</small></span>
                               <span className={`mp-pill ${x.status}`}>{x.status === "declined" ? "Passed" : x.status === "accepted" ? "Accepted" : "Pending"}</span></div>
                           ))}
                         </div>
@@ -317,6 +306,8 @@ export function StartupHome() {
           </>
         )}
       </main>
+
+      <HowItWorks open={how} onClose={() => setHow(false)} />
 
       {view === "find" && selected.size > 0 && (
         <div className="dash-selbar" role="region" aria-label="Selected cafés">

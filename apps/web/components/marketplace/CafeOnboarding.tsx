@@ -10,6 +10,7 @@ import React from "react";
 import { useMp } from "./session";
 import { Choices, FlowBar, Question, useSteps } from "./flow";
 import { Art, CheckIcon, PinIcon, Rings, type ArtName } from "./art";
+import { VerifyEmailToast } from "./VerifyEmailToast";
 import { PlaceSearch, type Place } from "./PlaceSearch";
 import { domainOf, Ext, FoundCard, MatchList } from "./autofill";
 import { Range } from "./Range";
@@ -36,15 +37,15 @@ const EMPTY: Draft = {
   name: "", spot: null, cups: null, sleeves: 1000, welcome: null, never: [], branded: null,
   osm_ref: null, website: "", instagram: "", opening_hours: "", source: [], fullName: "", email: "",
 };
-const STEPS = ["name", "where", "cups", "sleeves", "welcome", "never", "drink", "account"] as const;
+const STEPS = ["name", "where", "cups", "sleeves", "welcome", "never", "account"] as const;
 const CUPS = [
   { value: 350, label: "Under 500", hint: "cups a week", art: <Rings level={1} /> },
   { value: 1000, label: "500 – 1,500", hint: "cups a week", art: <Rings level={2} /> },
   { value: 2200, label: "1,500 – 3,000", hint: "cups a week", art: <Rings level={3} /> },
   { value: 3800, label: "3,000+", hint: "cups a week", art: <Rings level={4} /> },
 ];
-/** monthly earnings; the drink part only counts once they say yes to branded drinks */
-const total = (t: Tier | undefined, drink: boolean | null) => (t ? t.sleeve_payout_cents + (drink ? t.drink_payout_cents : 0) : 0);
+/** monthly earnings from sleeves */
+const total = (t: Tier | undefined) => (t ? t.sleeve_payout_cents : 0);
 
 export function CafeOnboarding() {
   const { supabase, user, profile, loading } = useMp();
@@ -109,7 +110,7 @@ export function CafeOnboarding() {
     const t = setTimeout(async () => {
       const { data } = await supabase.rpc("mp_estimate_payout", {
         p_sleeves_month: Math.min(d.sleeves, maxSleeves), p_weekly_cups: d.cups ?? 1000,
-        p_market_tier: marketTier(d.spot?.city), p_branded: true,
+        p_market_tier: marketTier(d.spot?.city), p_branded: false,
       });
       setEst(data as Estimate);
     }, 150);
@@ -158,7 +159,7 @@ export function CafeOnboarding() {
     name: d.name.trim(), address: d.spot?.address ?? null, neighborhood: d.spot?.neighborhood ?? null, city: d.spot?.city ?? "",
     region: d.spot?.region ?? null, lat: d.spot?.lat, lng: d.spot?.lng, market_tier: marketTier(d.spot?.city),
     weekly_cups: d.cups ?? 1000, sleeves_per_month: Math.max(100, Math.min(d.sleeves, maxSleeves)),
-    accepted_categories: d.welcome ?? [], blocked_categories: d.never, branded_drinks: d.branded ?? true,
+    accepted_categories: d.welcome ?? [], blocked_categories: d.never, branded_drinks: false,
     website: /^https?:\/\//.test(d.website) ? d.website : null, instagram: d.instagram.startsWith("https://") ? d.instagram : null,
     opening_hours: d.opening_hours || null, osm_ref: d.osm_ref,
   });
@@ -212,6 +213,7 @@ export function CafeOnboarding() {
           <div className="mp-done"><CheckIcon /></div>
           <Link href="/signin" className="mp-link accent">Already confirmed? Sign in</Link>
         </Question>
+        <VerifyEmailToast email={sentTo} next="/cafes/inbox" justSent />
       </>
     );
   }
@@ -275,8 +277,8 @@ export function CafeOnboarding() {
         {step === "sleeves" && (
           <Question title="How many sleeves a month can go to brands?" sub="You only ever carry brands you approve." onBack={back} onContinue={next}>
             <div className="mp-big">
-              <b>{est ? money(total(est.typical, d.branded)) : "—"}</b>
-              <span>a month you could earn{est ? ` · up to ${money(total(est.high, d.branded))}` : ""}</span>
+              <b>{est ? money(total(est.typical)) : "—"}</b>
+              <span>a month you could earn{est ? ` · up to ${money(total(est.high))}` : ""}</span>
             </div>
             <Range label="Sleeves a month" value={Math.min(d.sleeves, maxSleeves)} min={100} max={maxSleeves} step={50} onChange={(v) => set({ sleeves: v })} format={(v) => num(v)} />
           </Question>
@@ -284,7 +286,7 @@ export function CafeOnboarding() {
 
         {step === "welcome" && (
           <Question title="What brands are you happy to carry?" sub="Pick all that fit, or leave it open." onBack={back}
-            onContinue={() => (picky ? (set({ never: [] }), goTo("drink")) : next())}
+            onContinue={() => (picky ? (set({ never: [] }), goTo("account")) : next())}
             canContinue={d.welcome !== null} skip="Anything that fits my café" onSkip={() => { set({ welcome: [] }); next(); }}>
             <Choices options={catOptions} value={d.welcome ?? []} onChange={(v) => set({ welcome: toggle(d.welcome ?? [], v) })} />
           </Question>
@@ -297,24 +299,14 @@ export function CafeOnboarding() {
           </Question>
         )}
 
-        {step === "drink" && (
-          <Question title="Open to a branded drink on your menu?" sub="Like “The Lumen Latte” for a few weeks — it pays extra."
-            onBack={() => (picky ? goTo("welcome") : back())}
-            onContinue={next} canContinue={d.branded !== null}>
-            <Choices cols={1} value={d.branded} onChange={(v) => { set({ branded: v }); setTimeout(next, 220); }} options={[
-              { value: true, label: "Yes, I'm open to it", art: <Art name="soda" />, hint: est ? `About ${money(est.typical.drink_payout_cents)} more a month` : undefined },
-              { value: false, label: "No, just sleeves", art: <Art name="coffee" /> },
-            ]} />
-          </Question>
-        )}
 
         {step === "account" && (user ? (
-          <Question title={edit ? "Save your changes" : "You're all set"} sub={edit ? "Startups see your changes right away." : "Next, a quick check that it's really your café — then startups can send you campaigns."} onBack={back}
+          <Question title={edit ? "Save your changes" : "You're all set"} sub={edit ? "Startups see your changes right away." : "Next, a quick check that it's really your café — then startups can send you campaigns."} onBack={() => (picky ? goTo("welcome") : back())}
             cta={edit ? "Save" : "Join Divvit"} onContinue={finish} busy={busy}>
             {error && <div className="mp-error">{error}</div>}
           </Question>
         ) : (
-          <Question title="Join Divvit" sub={est ? `Start earning around ${money(total(est.typical, d.branded))} a month.` : "Create your account."} onBack={back}
+          <Question title="Join Divvit" sub={est ? `Start earning around ${money(total(est.typical))} a month.` : "Create your account."} onBack={() => (picky ? goTo("welcome") : back())}
             cta="Join Divvit" onContinue={finish} busy={busy}
             canContinue={d.fullName.trim().length > 0 && /\S+@\S+\.\S+/.test(d.email) && password.length >= 8}>
             <input className="mp-input" autoFocus placeholder="Your name" autoComplete="name" value={d.fullName} onChange={(e) => set({ fullName: e.target.value })} />

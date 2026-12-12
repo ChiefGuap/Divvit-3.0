@@ -10,9 +10,10 @@ import { useMp } from "./session";
 import { FlowBar, Question } from "./flow";
 import { CheckIcon } from "./art";
 import { money, num, plural } from "@/lib/marketplace/format";
+import { goalLabel } from "@/lib/marketplace/campaign-plan";
 
 type Campaign = {
-  id: string; name: string; status: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; branded_drink: boolean;
+  id: string; name: string; status: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; goal: string | null;
   total_cents: number; final_cents: number | null; review_note: string | null; paid_at: string | null;
   cafes: { cafe_name: string; neighborhood: string | null; city: string; status: string; sleeves: number }[];
 };
@@ -74,8 +75,8 @@ export function CampaignPay({ id }: { id: string }) {
       <div className="row"><span>Campaign</span><b>{c.name}</b></div>
       <div className="row"><span>Cafés</span><b>{num(c.cafes.length)}</b></div>
       <div className="row"><span>Sleeves</span><b>{num(sleeves)}</b></div>
-      <div className="row"><span>When</span><b>{day(c.start_date)} · {plural(c.weeks, "week")}</b></div>
-      <div className="row"><span>Branded drink</span><b>{c.branded_drink ? "Yes" : "No"}</b></div>
+      {goalLabel(c.goal) && <div className="row"><span>Goal</span><b>{goalLabel(c.goal)}</b></div>}
+      <div className="row"><span>When</span><b>{c.start_date ? day(c.start_date) : "About a week after you pay"} · {plural(c.weeks, "week")}</b></div>
       {c.final_cents != null && c.final_cents !== c.total_cents && <div className="row"><span>Projected price</span><b className="was">{money(c.total_cents, { cents: true })}</b></div>}
       <div className="row total"><span>{c.status === "submitted" ? "Projected price" : "Price"}</span><b>{money(price, { cents: true })}</b></div>
     </div>

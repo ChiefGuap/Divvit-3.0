@@ -16,12 +16,12 @@ import { marketplace } from "@/lib/urls";
 type Pending = {
   id: number; kind: "campaign_submitted" | "campaign_approved" | "campaign_declined" | "campaign_paid" | "offer_new" | "campaign_finished" | "cafe_verification";
   // campaign rows carry these three; café rows (cafe_verification) carry `cafe` instead
-  campaign: { id: string; name: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; branded_drink: boolean;
+  campaign: { id: string; name: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; goal?: string | null;
     total_cents: number; final_cents: number | null; review_note: string | null; design_url: string | null; created_at: string } | null;
   startup: { name: string; website: string | null; category: string; hq: string | null; description: string | null; linkedin_url: string | null } | null;
   owner: { email: string; name: string | null } | null;
   cafes: { name: string; neighborhood: string | null; city: string; sleeves: number; demo: boolean }[];
-  offer: { id: string; cafe_name: string; sleeves: number; payout_cents: number; branded_drink: boolean; email: string; name: string | null } | null;
+  offer: { id: string; cafe_name: string; sleeves: number; payout_cents: number; email: string; name: string | null } | null;
   cafe: { id: string; name: string; address: string | null; neighborhood: string | null; city: string; website: string | null; osm_ref: string | null;
     email: string; name_of_owner: string | null; method: "phone" | "review" | "website" | null } | null;
 };
@@ -31,7 +31,7 @@ const money = (c: number) => (c / 100).toLocaleString("en-US", { style: "currenc
 const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]!);
 const when = (k: NonNullable<Pending["campaign"]>) => (k.start_date
   ? new Date(`${k.start_date}T12:00`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-  : "unscheduled");
+  : "date to be set");
 const first = (name: string | null) => (name || "").split(" ")[0] || "there";
 
 /** a plain email: a heading, a few lines, an optional facts table and a button */
@@ -69,8 +69,9 @@ function message(p: Pending, team: string[]): Mail | null {
   const k = p.campaign, s = p.startup, owner = p.owner;
   if (!k || !s || !owner) return null;
   const cafeLine = (c: Pending["cafes"][number]) => `${c.name} — ${[c.neighborhood, c.city].filter(Boolean).join(", ")} · ${c.sleeves.toLocaleString("en-US")} sleeves${c.demo ? " (sample café)" : ""}`;
-  const campaignFacts: [string, string][] = [["Starts", `${when(k)} · ${k.weeks} weeks`], ["Sleeves per café", k.sleeves_per_cafe.toLocaleString("en-US")],
-    ["Branded drink", k.branded_drink ? "Yes" : "No"], ["Cafés", String(p.cafes.length)]];
+  const goal = k.goal === "awareness" ? "Brand awareness" : k.goal === "engagement" ? "More engagement" : null;
+  const campaignFacts: [string, string][] = [...(goal ? [["Goal", goal] as [string, string]] : []), ["Starts", `${when(k)} · ${k.weeks} weeks`],
+    ["Sleeves", p.cafes.reduce((n, c) => n + c.sleeves, 0).toLocaleString("en-US")], ["Cafés", String(p.cafes.length)]];
 
   switch (p.kind) {
     case "campaign_submitted": {
@@ -123,8 +124,7 @@ function message(p: Pending, team: string[]): Mail | null {
         heading: `New campaign from ${s.name}`,
         lines: [`Hi ${first(o.name)},`, `${s.name} wants to put its brand on ${o.cafe_name}'s cups. You'd earn ${money(o.payout_cents)}.`,
           ...(s.description ? [`What they do: ${s.description}`] : []), "Accept or pass from your inbox — you approve every campaign, and passing costs nothing."],
-        facts: [["You'd earn", money(o.payout_cents)], ["Sleeves", o.sleeves.toLocaleString("en-US")], ["Starts", `${when(k)} · ${k.weeks} weeks`],
-          ["Branded drink", o.branded_drink ? "Yes" : "No"]],
+        facts: [["You'd earn", money(o.payout_cents)], ["Sleeves", o.sleeves.toLocaleString("en-US")], ["Starts", `${when(k)} · ${k.weeks} weeks`]],
         button: { label: "Review the offer", href: marketplace(`/cafes/inbox#offer-${o.id}`) },
         footer: "Sleeves arrive printed and packed before the start date.",
       });
@@ -209,7 +209,7 @@ export function companyConfirmEmail(startup: string, to: string, link: string): 
 export function sampleEmails(team: string[]): { kind: string; label: string; mail: Mail }[] {
   const base: Omit<Pending, "id" | "kind"> = {
     campaign: { id: "sample", name: "Lumen · Williamsburg, Lower East Side", start_date: "2026-11-17", weeks: 4, sleeves_per_cafe: 1000,
-      branded_drink: true, total_cents: 482_000, final_cents: 460_000, review_note: null, design_url: null, created_at: new Date().toISOString() },
+      goal: "awareness", total_cents: 482_000, final_cents: 460_000, review_note: null, design_url: null, created_at: new Date().toISOString() },
     startup: { name: "Lumen", website: "https://lumen.example", category: "tech", hq: "New York, NY",
       description: "AI meeting notes that write themselves.", linkedin_url: "https://www.linkedin.com/company/lumen-example" },
     owner: { email: "jane@lumen.example", name: "Jane Park" },
@@ -217,7 +217,7 @@ export function sampleEmails(team: string[]): { kind: string; label: string; mai
       { name: "Juniper Coffee", neighborhood: "Williamsburg", city: "New York", sleeves: 1000, demo: false },
       { name: "Second Shot", neighborhood: "Lower East Side", city: "New York", sleeves: 1000, demo: false },
     ],
-    offer: { id: "sample", cafe_name: "Juniper Coffee", sleeves: 1000, payout_cents: 12_600, branded_drink: true, email: "owner@juniper.example", name: "Sam Rivera" },
+    offer: { id: "sample", cafe_name: "Juniper Coffee", sleeves: 1000, payout_cents: 12_600, email: "owner@juniper.example", name: "Sam Rivera" },
     cafe: { id: "sample", name: "Juniper Coffee", address: "120 Grand St", neighborhood: "Williamsburg", city: "New York",
       website: "https://juniper.example", osm_ref: "node/123", email: "owner@juniper.example", name_of_owner: "Sam Rivera", method: "phone" },
   };

@@ -18,7 +18,7 @@ import { money, num, plural } from "@/lib/marketplace/format";
 import type { Cafe } from "@/lib/marketplace/types";
 
 type Offer = {
-  id: string; status: "pending" | "accepted" | "declined"; sleeves: number; branded_drink: boolean; payout_cents: number; created_at: string;
+  id: string; status: "pending" | "accepted" | "declined"; sleeves: number; payout_cents: number; created_at: string;
   start_date: string | null; weeks: number; design_url: string | null; startup_name: string; website: string | null; hq: string | null;
   category: string; description: string | null; logo_url: string | null;
   linkedin_url: string | null; team_size: number | null; founded_year: number | null;
@@ -82,7 +82,7 @@ export function CafeInbox() {
       body: "Startups only see verified cafés, so offers start once this is done. We check against your café's public listing, so nobody else can sign up as you.",
       extra: !verified ? <CafeVerify bare name={cafe.name} onVerified={load} /> : undefined },
     { id: "details", title: "Check your café details", art: "layers",
-      body: "How many sleeves you can use a month, which kinds of brands you'll carry, and whether you'd add a branded drink. Startups only send offers that fit.",
+      body: "How many sleeves you can use a month and which kinds of brands you'll carry. Startups only send offers that fit.",
       actions: <Link href="/start/cafe?edit=1" className="mp-btn primary">Review details</Link> },
     { id: "photo", title: "Add a photo of your café", art: "camera", done: Boolean(cafe.photo),
       body: "It's the first thing startups see when they browse cafés, so they know where their sleeves will be.",
@@ -143,7 +143,6 @@ export function CafeInbox() {
                 {o.design_url && <img className="art" src={o.design_url} alt={`${o.startup_name} sleeve`} />}
                 <div className="mp-facts">
                   <span className="mp-fact">{plural(o.weeks, "week")}</span>
-                  {o.branded_drink && <span className="mp-fact">Branded drink</span>}
                   {o.hq && <span className="mp-fact">{o.hq}</span>}
                   {o.founded_year && <span className="mp-fact">Since {o.founded_year}</span>}
                   {o.team_size && <span className="mp-fact">{num(o.team_size)} people</span>}

@@ -1,17 +1,19 @@
 "use client";
 
 /* Campaigns waiting on the Divvit team. Each shows who sent it, what they picked
-   and the projected price. Approving sets the final price and asks the startup to
-   pay (email + dashboard notice); declining sends them the note instead. Paying
-   is what releases the offers to cafés. */
+   (goal, sleeves at each café) and the projected price. Approving sets the final
+   price and, if agreed on the call, the start date, then asks the startup to pay
+   (email + dashboard notice); declining sends them the note instead. Paying is
+   what releases the offers to cafés, and moves the start to at least a week out. */
 
 import React from "react";
 import { useMp } from "./session";
 import { money, num, plural } from "@/lib/marketplace/format";
 import { categoryLabel } from "@/lib/marketplace/categories";
+import { goalLabel } from "@/lib/marketplace/campaign-plan";
 
 type Row = {
-  id: string; name: string; status: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; branded_drink: boolean;
+  id: string; name: string; status: string; start_date: string | null; weeks: number; sleeves_per_cafe: number; goal: string | null;
   design_url: string | null; subtotal_cents: number; discount_cents: number; fee_cents: number; total_cents: number; final_cents: number | null;
   review_note: string | null; reviewed_at: string | null; paid_at: string | null; created_at: string;
   startup_name: string; website: string | null; category: string; hq: string | null; description: string | null; linkedin_url: string | null;
@@ -36,6 +38,7 @@ export function AdminCampaigns() {
   const [open, setOpen] = React.useState<string | null>(null);
   const [price, setPrice] = React.useState<Record<string, string>>({});
   const [note, setNote] = React.useState<Record<string, string>>({});
+  const [start, setStart] = React.useState<Record<string, string>>({});
   const [busy, setBusy] = React.useState<string | null>(null);
   const [callNote, setCallNote] = React.useState<Record<string, string>>({});
   const [error, setError] = React.useState<string | null>(null);
@@ -51,7 +54,8 @@ export function AdminCampaigns() {
     setBusy(r.id); setError(null);
     const typed = parseFloat((price[r.id] ?? "").replace(/[$,\s]/g, ""));
     const cents = approve ? (Number.isFinite(typed) ? Math.round(typed * 100) : r.final_cents ?? r.total_cents) : null;
-    const { error } = await supabase.rpc("mp_admin_review_campaign", { p_campaign: r.id, p_approve: approve, p_final_cents: cents, p_note: note[r.id]?.trim() || null });
+    const { error } = await supabase.rpc("mp_admin_review_campaign", { p_campaign: r.id, p_approve: approve, p_final_cents: cents, p_note: note[r.id]?.trim() || null,
+      p_start_date: approve ? (start[r.id] || null) : null });
     if (error) setError(error.message);
     else fetch("/api/campaigns/notify", { method: "POST" }).catch(() => {}); // the startup's email
     await load();
@@ -126,8 +130,8 @@ export function AdminCampaigns() {
                   </div>
                   <div>
                     <span className="k">Campaign</span>
-                    <b>Starts {day(r.start_date)} · {plural(r.weeks, "week")}</b>
-                    <span>{num(r.sleeves_per_cafe)} sleeves per café{r.branded_drink ? " · branded drink" : ""}</span>
+                    <b>{r.start_date ? `Starts ${day(r.start_date)}` : "No start date yet"} · {plural(r.weeks, "week")}</b>
+                    <span>{goalLabel(r.goal) ? `${goalLabel(r.goal)} · ` : ""}{num(r.cafes.reduce((n, c) => n + c.sleeves, 0))} sleeves</span>
                     {r.design_url && <a href={r.design_url} target="_blank" rel="noreferrer noopener">Sleeve design ↗</a>}
                   </div>
                 </div>
@@ -163,6 +167,10 @@ export function AdminCampaigns() {
                       <input className="mp-input" inputMode="decimal" value={price[r.id] ?? (final / 100).toFixed(2)}
                         onChange={(e) => setPrice((x) => ({ ...x, [r.id]: e.target.value }))} />
                     </label>
+                    <label className="adm-field"><span>Start date (optional: leave it empty to start a week after they pay)</span>
+                      <input className="mp-input" type="date" style={{ maxWidth: 200 }} min={new Date().toISOString().slice(0, 10)}
+                        value={start[r.id] ?? r.start_date ?? ""} onChange={(e) => setStart((x) => ({ ...x, [r.id]: e.target.value }))} />
+                    </label>
                     <label className="adm-field"><span>Note to the startup (optional)</span>
                       <textarea className="mp-input" rows={2} value={note[r.id] ?? ""} placeholder="e.g. We swapped one café for a busier one nearby."
                         onChange={(e) => setNote((x) => ({ ...x, [r.id]: e.target.value }))} />
@@ -175,7 +183,7 @@ export function AdminCampaigns() {
                     </div>
                   </div>
                 ) : IN.paid.includes(r.status) ? (
-                  <p className="mp-note">Paid {exact(final)} on {day(r.paid_at)}. If a café passes, swap in another nearby or refund its share from the Stripe dashboard.</p>
+                  <p className="mp-note">Paid {exact(final)} on {day(r.paid_at)}{r.start_date ? `, starts ${day(r.start_date)}` : ""}. If a café passes, swap in another nearby or refund its share from the Stripe dashboard.</p>
                 ) : (
                   r.review_note && <p className="mp-note">Note sent: {r.review_note}</p>
                 )}

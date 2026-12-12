@@ -12,6 +12,7 @@ import { useMp } from "./session";
 import { useNetwork } from "./useNetwork";
 import { AreaPicker, Choices, FlowBar, Question, useSteps } from "./flow";
 import { Art, CheckIcon, type ArtName } from "./art";
+import { VerifyEmailToast } from "./VerifyEmailToast";
 import { domainOf, Ext, FoundCard, MatchList, normLinkedIn } from "./autofill";
 import { CATEGORIES, guessCategory } from "@/lib/marketplace/categories";
 import { num } from "@/lib/marketplace/format";
@@ -246,6 +247,7 @@ export function StartupOnboarding() {
           <div className="mp-done"><CheckIcon /></div>
           <Link href="/signin" className="mp-link accent">Already confirmed? Sign in</Link>
         </Question>
+        <VerifyEmailToast email={sentTo} next="/home" justSent />
       </>
     );
   }

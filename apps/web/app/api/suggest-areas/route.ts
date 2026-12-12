@@ -17,7 +17,7 @@ export const runtime = "nodejs";
 
 const MODEL = "claude-opus-5-5";
 const SYSTEM = `You help startups decide where to run coffee-sleeve ad campaigns: their brand is printed on the cups local cafés serve.
-Given a startup and the neighborhoods that have Divvit cafés (with who drinks coffee there), pick the 3 to 5 neighborhoods where the startup's likely customers or users buy coffee, best first.
+Given a startup and the neighborhoods that have Divvit cafés (with who drinks coffee there), pick the 3 neighborhoods where the startup's likely customers or users buy coffee, best first.
 Spread picks across cities unless the startup is clearly about one place.
 For each pick: audience is who it reaches, 2 to 5 words. reason is why it fits this startup specifically, under 15 words, plain language, no hype.`;
 
