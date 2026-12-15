@@ -1,0 +1,28 @@
+/* C, The Counter: the hero film's bright room. Dark type on the pale wall, wood below. */
+
+.pcn .st-panel { background: #e9e1d7; color: var(--ink); }
+.pcn .st-panel::before { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(252, 250, 247, .96) 0%, rgba(252, 250, 247, .9) 22%, rgba(252, 250, 247, .55) 38%, rgba(252, 250, 247, 0) 56%); }
+.pcn .st-panel::before, .pcn .st-panel::after { transition: opacity .7s; }
+/* the line-up runs the full width, so its light comes from above instead */
+.pcn .st-panel::after { content: ""; position: absolute; z-index: 1; inset: 0; pointer-events: none; opacity: 0;
+  background: linear-gradient(180deg, rgba(252, 250, 247, .96) 0%, rgba(252, 250, 247, .86) 26%, rgba(252, 250, 247, 0) 56%); }
+.pcn .st-panel:has(.st-line.on)::before { opacity: 0; }
+.pcn .st-panel:has(.st-line.on)::after { opacity: 1; }
+.pcn .st-step { z-index: 2; }
+.pcn .st-copy { position: absolute; left: var(--gut); top: clamp(36px, 10vh, 110px); width: min(42%, 640px); }
+.pcn .st-copy h2 { font-size: clamp(44px, 5.9vw, 104px); }
+.pcn .st-line .st-copy { width: min(80%, 1200px); top: clamp(30px, 6vh, 70px); }
+.pcn .st-copy p { margin-top: 22px; max-width: 34ch; font-size: clamp(18px, 1.5vw, 23px); font-weight: 500; }
+.pcn .st-line p { max-width: 60ch; margin-top: 14px; }
+.pcn .st-copy .pb { margin-top: 28px; }
+.pcn-page .pc { background: #fff; }
+
+@media (max-width: 799px) {
+  .pcn .st-panel::before { background: linear-gradient(180deg, rgba(252, 250, 247, .96) 0%, rgba(252, 250, 247, .88) 32%, rgba(252, 250, 247, 0) 54%); }
+  .pcn .st-copy, .pcn .st-line .st-copy { right: var(--gut); width: auto; top: 28px; }
+  .pcn .st-copy h2 { font-size: 42px; }
+  .pcn .st-copy p { margin-top: 12px; }
+  .pcn .st-copy .pb { margin-top: 16px; min-height: 52px; }
+}
+.st-still.pcn .st-panel::before, .st-still.pcn .st-panel::after { display: none; }

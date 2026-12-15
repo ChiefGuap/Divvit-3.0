@@ -1,0 +1,60 @@
+/* A, The Flat Sleeve: flat brand purple, one lilac sheet, very large type. */
+
+.pa-story .st-panel { background: var(--p); color: #fff; }
+.pa-story .st-copy { position: absolute; }
+.pa-story .st-cup .st-copy, .pa-story .st-back .st-copy { left: var(--gut); bottom: clamp(70px, 10vh, 120px); width: min(54%, 820px); }
+.pa-story .st-cup h2 { font-size: clamp(52px, 9vw, 156px); line-height: .88; }
+.pa-story .st-back h2 { font-size: clamp(46px, 7vw, 120px); }
+.pa-story p { margin-top: 24px; max-width: 30ch; font-size: clamp(19px, 1.6vw, 25px); font-weight: 500; }
+.pb.inv { margin-top: 30px; background: #fff; color: #5a2bc4; }
+@media (hover: hover) { .pb.inv:hover { background: var(--pale); } }
+.pa-story .st-flat .st-copy { left: var(--gut); right: var(--gut); top: clamp(26px, 5vh, 60px); bottom: clamp(70px, 9vh, 96px); display: flex; flex-direction: column; justify-content: space-between; }
+.pa-story .st-flat h2 { font-size: clamp(40px, 4.6vw, 76px); }
+.pa-form { display: grid; grid-template-columns: 1fr 1.7fr; gap: clamp(18px, 3vw, 48px); }
+.pa-form label { font-size: 19px; font-weight: 700; }
+.pa-form input { display: block; width: 100%; height: 58px; padding: 0; border: 0; border-bottom: 3px solid #fff; border-radius: 0; background: none; color: #fff; font-size: clamp(22px, 2.3vw, 36px); font-weight: 600; letter-spacing: -.02em; caret-color: #fff; }
+.pa-form input::placeholder { color: #e9ddff; opacity: 1; font-weight: 400; }
+.pa-form input:focus-visible { outline: none; border-bottom-width: 6px; }
+
+.pa-order { background: var(--p); padding-top: 4vw; }
+.pa-sheet { position: relative; color: #35197d; }
+.pa-cut { display: block; width: 100%; height: clamp(40px, 9vw, 150px); overflow: visible; margin-bottom: -1px; fill: var(--lilac); }
+.pa-cut .dash { fill: none; stroke: #4a2a9c; stroke-width: 2.5; stroke-dasharray: 12 9; vector-effect: non-scaling-stroke; }
+.pa-sheet-in { background: var(--lilac); padding: clamp(40px, 5vw, 80px) var(--gut) clamp(70px, 9vw, 140px); }
+.pa-order-head { display: grid; grid-template-columns: 1.9fr 1fr; gap: 40px; align-items: end; }
+.pa-order-head p { font-weight: 500; }
+.pa-lines { list-style: none; margin: clamp(36px, 5vw, 80px) 0 0; padding: 0; }
+.pa-lines li { display: grid; grid-template-columns: 1fr auto minmax(150px, 17vw); gap: clamp(16px, 4vw, 64px); align-items: center; padding: 22px 0; border-top: 2px dashed #4a2a9c; }
+.pa-lines b { display: block; font-size: clamp(22px, 2.5vw, 40px); line-height: 1.1; letter-spacing: -.03em; }
+.pa-lines div > span { display: block; margin-top: 5px; font-size: 17px; }
+.pa-lines output { display: inline-block; min-width: 148px; text-align: center; font-size: 24px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.pa-lines output small { font-size: 16px; font-weight: 500; }
+.pa-step { display: flex; align-items: center; }
+.pa-step button { width: 46px; height: 46px; border: 2px solid currentColor; border-radius: 50%; background: none; color: inherit; font-size: 24px; line-height: 1; cursor: pointer; transition: transform .14s var(--eo), background-color .2s; }
+.pa-step button:active { transform: scale(.94); }
+.pa-step button:disabled { opacity: .35; cursor: default; }
+.pa-amt { display: flex; align-items: baseline; gap: 10px; font-size: clamp(22px, 2.5vw, 40px); font-weight: 700; }
+.pa-amt i { flex: 1; border-bottom: 3px solid currentColor; }
+.pa-total { border-top-style: solid !important; border-top-width: 5px !important; }
+.pa-total output { margin: 0 46px; }
+.pa-order-foot { display: flex; align-items: center; gap: 30px; margin-top: clamp(26px, 3vw, 48px); }
+.pa-order-foot p { max-width: 44ch; font-size: 17px; }
+.pa .pc { background: #fff; }
+
+@media (max-width: 799px) {
+  .pa-story .st-cup .st-copy, .pa-story .st-back .st-copy { top: 30px; bottom: auto; width: auto; right: var(--gut); }
+  .pa-story .st-cup h2 { font-size: 64px; }
+  .pa-story .st-back h2 { font-size: 46px; }
+  .pa-story p { margin-top: 14px; font-size: 18px; }
+  .pb.inv { margin-top: 18px; min-height: 52px; }
+  .pa-form { grid-template-columns: 1fr; gap: 18px; }
+  .pa-form input { height: 48px; }
+  .pa-order-head { grid-template-columns: 1fr; gap: 18px; }
+  .pa-lines li { grid-template-columns: 1fr auto; gap: 14px 16px; }
+  .pa-lines li > :first-child { grid-column: 1 / -1; }
+  .pa-step button { width: 44px; height: 44px; }
+  .pa-lines output { min-width: 124px; font-size: 20px; }
+  .pa-total output { margin: 0; text-align: left; }
+  .pa-amt { min-width: 96px; }
+  .pa-order-foot { flex-direction: column; align-items: flex-start; gap: 18px; }
+}

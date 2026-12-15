@@ -1,0 +1,60 @@
+/* Shared prototype styles. Outfit throughout; flat colour, no glass, no washes. */
+
+.proto { --p: #8c52ff; --deep: #2b1466; --lilac: #ddcffa; --pale: #f4efff; --ink: #1c1233; --ink-2: #574d6e;
+  --eo: cubic-bezier(.23, 1, .32, 1); --gut: clamp(20px, 5vw, 84px);
+  position: relative; z-index: 1; background: #fff; color: var(--ink); font-family: var(--font-sans); overflow-x: clip; }
+.proto h2, .proto h3, .proto p { margin: 0; }
+.proto h2 { font-weight: 700; font-size: clamp(44px, 6.6vw, 112px); line-height: .94; letter-spacing: -.045em; text-wrap: balance; }
+.proto p { font-size: clamp(17px, 1.35vw, 21px); line-height: 1.42; text-wrap: pretty; }
+.proto a:focus-visible, .proto button:focus-visible, .proto input:focus-visible { outline: 3px solid var(--p); outline-offset: 3px; }
+
+.ph { position: fixed; inset: 0 0 auto; z-index: 50; height: 66px; display: flex; align-items: center; justify-content: space-between; padding: 0 var(--gut); background: #fff; }
+.ph img { display: block; width: 104px; height: auto; }
+.ph nav { display: flex; align-items: center; gap: 22px; font-size: 15px; font-weight: 600; }
+.pb { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 22px; border-radius: 99px; background: var(--p); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap;
+  transition: transform .16s var(--eo), background-color .2s; }
+.pb:active { transform: scale(.97); }
+.pb.lg { min-height: 60px; padding: 0 32px; font-size: 19px; }
+@media (hover: hover) { .pb:hover { background: #7a3ff0; } }
+
+/* pinned story */
+.st-track { position: relative; height: calc(var(--n) * var(--screens) * 100svh + 100svh); }
+.st-panel { position: sticky; top: 66px; height: calc(100svh - 66px); min-height: 520px; overflow: hidden; }
+.st-canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; }
+.st-canvas.on { opacity: 1; }
+.st-step { position: absolute; inset: 0; pointer-events: none; }
+.st-img { display: none; }
+.st-copy { opacity: 0; transform: translateY(14px); transition: opacity .22s, transform .22s; }
+.st-step.on .st-copy { opacity: 1; transform: none; transition: opacity .6s .45s var(--eo), transform .7s .45s var(--eo); }
+.st-step.on .st-copy > * { pointer-events: auto; }
+
+/* stills: the same story without motion */
+.st-still .st-track { height: auto; }
+.st-still .st-panel { position: static; height: auto; overflow: visible; }
+.st-still .st-canvas { display: none; }
+.st-still .st-step { position: relative; inset: auto; min-height: 0; pointer-events: auto; padding-bottom: 48px; }
+.st-still .st-img { display: block; width: 100%; height: auto; }
+.st-still .st-copy { position: static !important; width: auto !important; max-width: 720px; padding: 28px var(--gut) 0; opacity: 1; transform: none !important; transition: none; }
+/* nothing to redraw without the 3D, so the controls that drive it step aside */
+.st-still .pa-form, .st-still .pbk-plan fieldset, .st-still .pbk-range { display: none; }
+@media (min-width: 800px) {
+  .st-still .st-step { display: grid; grid-template-columns: 1fr 1.5fr; align-items: center; padding: 0; }
+  .st-still .st-copy { order: -1; padding: 40px 32px 40px var(--gut); }
+  .st-still.st .st-step h2 { font-size: clamp(40px, 5.2vw, 92px); }
+}
+
+.pc { padding: clamp(90px, 13vw, 200px) var(--gut) 150px; }
+.pc h2 { font-size: clamp(64px, 13.5vw, 230px); }
+.pc .pb { margin-top: clamp(28px, 4vw, 56px); }
+.pc p { margin-top: 26px; }
+.pc p a { text-decoration: underline; text-underline-offset: 4px; }
+
+.ps { position: fixed; z-index: 60; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; padding: 4px; border-radius: 99px; background: var(--ink); color: #fff; font-size: 13px; }
+.ps a { display: flex; gap: 7px; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 99px; white-space: nowrap; }
+.ps a[aria-current] { background: #fff; color: var(--ink); }
+
+@media (max-width: 700px) {
+  .ph-in { display: none; }
+  .ps span { display: none; }
+  .ps a { padding: 0 18px; }
+}

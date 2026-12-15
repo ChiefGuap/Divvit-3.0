@@ -1,10 +1,10 @@
-import { Showcase } from "@/components/landing/Showcase";
+import { SleeveHero } from "@/components/landing/SleeveHero";
 import { HomeSections } from "@/components/landing/HomeSections";
 
 export default function Home() {
   return (
     <>
-      <Showcase />
+      <SleeveHero />
       <HomeSections />
     </>
   );

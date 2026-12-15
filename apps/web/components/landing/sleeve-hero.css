@@ -1,0 +1,129 @@
+/* Homepage hero: a scroll story. .sv-track is tall and
+   scrolls; .sv-panel sticks under the header while each scroll plays a section.
+   Scoped under .sv. Desktop: copy on the left over a soft wash, captions in a
+   column right of the cup, example numbers bottom right. Phones and upright
+   tablets: copy on top, the clip (a centre-square crop) fills the rest, one
+   caption at a time. */
+
+.sv {
+  --ink: var(--neutral-900, #111827); --ink-2: #374151;
+  /* captions and numbers: light over the shaded right of the shot; phones flip to dark over a light wash */
+  --cap: #fff; --cap-2: rgba(255, 255, 255, .86); --cap-k: #dccbff; --cap-line: rgba(255, 255, 255, .28);
+  --cap-shadow: 0 1px 2px rgba(24, 14, 10, .35), 0 0 24px rgba(24, 14, 10, .45);
+  position: relative; z-index: 1; margin-top: 66px; padding: 0 12px 12px;
+  font-family: var(--font-sans); color: var(--ink);
+}
+/* five sections, just under a screen of scroll each, plus the screen the panel itself takes */
+.sv-track { position: relative; height: calc(100svh + 5 * 85svh); }
+.sv-panel { position: sticky; top: 66px; height: calc(100svh - 66px - 12px); min-height: 560px;
+  border-radius: var(--radius-xl, 28px); overflow: hidden; background: #e9e1d7;
+  box-shadow: 0 0 0 1px rgba(17, 24, 39, .04), 0 30px 70px -40px rgba(58, 32, 137, .35); }
+
+/* ---------- video + overlays */
+.sv-media { position: absolute; inset: 0; }
+.sv-media picture { display: contents; }
+.sv-still, .sv-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sv-still { object-fit: cover; }
+.sv-canvas { opacity: 0; }
+.sv-canvas.on { opacity: 1; }
+
+.sv-hint { position: absolute; z-index: 4; left: 50%; bottom: 22px; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 8px;
+  font-size: 14px; font-weight: 500; color: #fff; white-space: nowrap;
+  text-shadow: 0 1px 2px rgba(40, 20, 5, .55), 0 0 18px rgba(40, 20, 5, .6); }
+.sv-hint i { width: 7px; height: 7px; margin-top: -3px; border: solid currentColor; border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); }
+/* a light wash on the left so the copy reads over the café, and a soft shade on the right for the captions */
+.sv-media::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(270deg, rgba(24, 14, 10, .66) 0%, rgba(24, 14, 10, .56) 16%, rgba(24, 14, 10, .3) 27%, rgba(24, 14, 10, 0) 40%),
+    linear-gradient(90deg, rgba(251, 250, 255, .95) 0%, rgba(251, 250, 255, .9) 18%, rgba(251, 250, 255, .66) 28%, rgba(251, 250, 255, .26) 37%, rgba(251, 250, 255, 0) 46%); }
+
+.sv-callouts { list-style: none; margin: 0; padding: 0; pointer-events: none; }
+/* captions: a small sans label running into a serif-italic line, straight on the scene (no boxes) */
+.sv-callout { position: absolute; z-index: 4; left: 74%; right: 2.5%; top: calc(var(--y, .3) * 100%); max-width: 400px; }
+.sv-card .k { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--cap-k);
+  text-shadow: var(--cap-shadow); }
+.sv-card p { margin: 8px 0 0; font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400;
+  font-size: clamp(26px, 2.35vw, 40px); line-height: 1.08; letter-spacing: -0.01em; color: var(--cap); text-wrap: balance;
+  text-shadow: var(--cap-shadow); }
+
+/* ---------- copy */
+.sv-copy { position: absolute; z-index: 4; left: clamp(28px, 4vw, 64px); top: 50%; transform: translateY(-50%); width: min(440px, 30%); }
+.sv-headline { margin: 0; font-weight: 500; font-size: clamp(38px, 3.7vw, 60px); line-height: 1.04; letter-spacing: -0.035em; color: var(--ink); text-wrap: balance; }
+.sv-headline .w { display: inline-block; overflow: hidden; vertical-align: bottom; padding: 0 .02em .14em; margin-bottom: -.14em; }
+.sv-headline .w > * { display: inline-block; transform: translateY(110%); animation: sv-word .95s var(--ease-out) both; animation-delay: calc(.15s + var(--d) * 70ms); }
+.sv-headline em { position: relative; padding-right: .04em; font-family: "Instrument Serif", Georgia, serif; font-style: italic; font-weight: 400;
+  font-size: 1.1em; letter-spacing: -0.015em; color: #5b3fd6; }
+.sv-headline em svg { position: absolute; left: 0; right: 0; bottom: -.02em; width: 100%; height: .22em; overflow: visible; }
+.sv-headline em path { fill: none; stroke: var(--brand-primary, #8c52ff); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 260; stroke-dashoffset: 260; animation: sv-draw .9s 1s cubic-bezier(.65, 0, .35, 1) forwards; }
+.sv-sub { margin: 18px 0 0; max-width: 34ch; font-size: 17px; line-height: 1.45; color: var(--ink-2); text-wrap: balance; }
+.sv-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
+@keyframes sv-word { to { transform: none; } }
+@keyframes sv-draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- example campaign */
+.sv-metrics { position: absolute; z-index: 4; right: 36px; bottom: 30px; color: var(--cap); text-shadow: var(--cap-shadow); isolation: isolate; }
+/* the numbers reach further left than the captions, over bright wood, so the shade comes with them */
+.sv-metrics::before { content: ""; position: absolute; z-index: -1; inset: -90px -36px -30px -160px; pointer-events: none;
+  background: radial-gradient(farthest-side at 70% 100%, rgba(24, 14, 10, .62), rgba(24, 14, 10, .5) 45%, rgba(24, 14, 10, .16) 80%, rgba(24, 14, 10, 0)); }
+.sv-metrics-k { display: block; font-size: 12.5px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--cap-k); }
+.sv-metrics dl { display: grid; grid-template-columns: repeat(4, auto); margin: 8px 0 0; }
+.sv-metric { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 3px; padding: 0 18px; }
+.sv-metric:first-child { padding-left: 0; }
+.sv-metric:last-child { padding-right: 2px; }
+.sv-metric + .sv-metric { border-left: 1px solid var(--cap-line); }
+.sv-metric dd { margin: 0; font-size: 28px; line-height: 1; font-weight: 500; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sv-metric dt { font-size: 13px; color: var(--cap-2); white-space: nowrap; }
+
+/* ---------- reduced motion / Save-Data: no scroll story, the poster with every callout */
+.sv-static .sv-track { height: auto; }
+.sv-static .sv-panel { position: relative; top: 0; }
+.sv-static .sv-canvas, .sv-static .sv-hint { display: none; }
+.sv-static .sv-callouts { position: absolute; z-index: 4; left: 74%; right: 2.5%; top: 8%; display: grid; gap: 22px; max-width: 400px; }
+.sv-static .sv-callout { position: static; }
+.sv-static .sv-card p { font-size: clamp(22px, 1.8vw, 28px); }
+
+/* ---------- phones and upright tablets */
+@media (max-width: 900px) {
+  .sv { padding: 0 8px 8px; --cap: var(--ink); --cap-2: var(--ink-2); --cap-k: #4b2fb8; --cap-line: rgba(17, 24, 39, .14); --cap-shadow: none; }
+  .sv-panel { height: calc(100svh - 66px - 8px); min-height: 520px; display: flex; flex-direction: column; overflow: visible;
+    background: none; box-shadow: none; border-radius: 0; }
+  .sv-copy { position: static; transform: none; width: auto; flex: none; padding: 12px 8px 14px; }
+  .sv-headline { font-size: clamp(30px, 8.6vw, 38px); }
+  .sv-sub { font-size: 15px; margin-top: 10px; }
+  .sv-ctas { margin-top: 14px; }
+  .sv-ctas a { flex: 1 1 auto; height: 46px; }
+
+  .sv-media { position: relative; inset: auto; order: 2; flex: 1 1 auto; min-height: 0; border-radius: 24px; overflow: hidden; background: #e9e1d7; }
+  /* a soft light wash at the bottom so the caption reads over the counter */
+  .sv-media::after { background: linear-gradient(0deg, rgba(251, 250, 255, .94) 0%, rgba(251, 250, 255, .84) 15%, rgba(251, 250, 255, .3) 24%, rgba(251, 250, 255, 0) 33%); }
+  .sv-callout { left: 18px; right: 18px; top: auto; bottom: 18px; max-width: none; }
+  .sv-card .k { font-size: 11px; }
+  .sv-card p { font-size: 26px; margin-top: 6px; }
+  .sv-hint { bottom: 16px; font-size: 13px; color: var(--ink); text-shadow: none; }
+
+  /* the numbers take the caption's place over the clip at the end */
+  .sv-metrics { left: 20px; right: 20px; bottom: 20px; }
+  .sv-metrics::before { display: none; }
+  .sv-metrics dl { grid-template-columns: repeat(4, 1fr); margin-top: 6px; }
+  .sv-metric, .sv-metric:first-child, .sv-metric:last-child { padding: 0 6px; }
+  .sv-metric:first-child { padding-left: 0; }
+  .sv-metric dd { font-size: 19px; }
+  .sv-metric dt { font-size: 11px; white-space: normal; line-height: 1.2; }
+
+  /* static on phones: picture, then the callouts as a numbered list, then the numbers */
+  .sv-static .sv-panel { height: auto; min-height: 0; }
+  .sv-static .sv-media { flex: none; overflow: visible; background: none; border-radius: 0; }
+  .sv-static .sv-still { position: relative; aspect-ratio: 1; height: auto; border-radius: 24px; }
+  .sv-static .sv-media::after { display: none; }
+  .sv-static .sv-callouts { position: static; display: grid; gap: 16px; margin: 18px 8px 0; }
+  .sv-static .sv-card p { font-size: 24px; }
+  .sv-static .sv-metrics { position: static; order: 3; margin: 26px 8px 20px; }
+}
+@media (min-width: 600px) and (max-width: 900px) {
+  .sv-copy { padding-top: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sv-headline .w > * { animation: none; transform: none; }
+  .sv-headline em path { animation: none; stroke-dashoffset: 0; }
+}
